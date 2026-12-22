@@ -1,5 +1,6 @@
 // Ekranların kullandığı işlemler. Aynı kaydı iki sekme birden ilerletmesin diye kilit kullanılır.
-import { aiBalance } from "./ai";
+import Anthropic from "@anthropic-ai/sdk";
+import { checkKey } from "./ai";
 import { getModel } from "./catalog";
 import { act, step, type Action } from "./engine";
 import { mediaRoles, sanitizeParams } from "./fields";
@@ -11,32 +12,31 @@ import type { PanelState, Post, Run } from "./types";
 const RUNS = "runs";
 
 export function messageOf(e: unknown): string {
+  if (e instanceof Anthropic.AuthenticationError) return "Claude anahtarı hatalı ya da silinmiş. Bağlantılar sekmesinden yenile.";
+  if (e instanceof Anthropic.PermissionDeniedError || e instanceof Anthropic.NotFoundError) return "Bu anahtarın Claude Opus 5.6 kullanma izni yok.";
+  if (e instanceof Anthropic.RateLimitError) return "Claude kullanım sınırına takıldı. Biraz bekleyip tekrar dene.";
+  if (e instanceof Anthropic.APIConnectionError) return "Claude'a bağlanılamadı. İnternetini kontrol edip tekrar dene.";
+  if (e instanceof Anthropic.APIError) {
+    const text = (e.error as { error?: { message?: string } } | undefined)?.error?.message ?? e.message;
+    return /credit balance/i.test(text) ? "Claude Console bakiyen yetersiz. Bakiye yükleyip tekrar dene." : `Claude: ${text}`;
+  }
   const msg = e instanceof Error ? e.message : String(e);
-  if (e instanceof Error && /GatewayAuthentication/.test(e.name)) return "AI Gateway anahtarı hatalı. Bağlantılar sekmesinden yenile.";
-  if (/insufficient|credit/i.test(msg) && /gateway/i.test(`${e instanceof Error ? e.name : ""} ${msg}`)) return `AI Gateway bakiyesi yetersiz olabilir: ${msg}`;
-  if (/failed to fetch|networkerror|load failed/i.test(msg)) return "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.";
-  return msg;
+  return /failed to fetch|networkerror|load failed/i.test(msg) ? "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene." : msg;
 }
 
 export async function loadState(): Promise<PanelState> {
   await refreshTokens();
-  const { aiKey, instagram } = await getSettings();
-  const ai: PanelState["ai"] = { connected: Boolean(aiKey) };
-  if (aiKey) {
-    try {
-      ai.balance = await aiBalance(aiKey);
-    } catch (e) {
-      ai.error = messageOf(e);
-    }
-  }
+  const { claudeKey, instagram } = await getSettings();
+  const ai: PanelState["ai"] = { connected: Boolean(claudeKey) };
+  if (claudeKey) await checkKey(claudeKey).catch((e) => (ai.error = messageOf(e)));
   return { ai, instagram: instagram.map(({ id, username, expiresAt }) => ({ id, username, expiresAt })) };
 }
 
-export async function saveAiKey(key: string) {
-  await aiBalance(key); // hatalı anahtar kaydedilmez
-  await updateSettings((s) => ({ ...s, aiKey: key }));
+export async function saveClaudeKey(key: string) {
+  await checkKey(key); // hatalı anahtar kaydedilmez
+  await updateSettings((s) => ({ ...s, claudeKey: key }));
 }
-export const removeAiKey = () => updateSettings((s) => ({ ...s, aiKey: undefined }));
+export const removeClaudeKey = () => updateSettings((s) => ({ ...s, claudeKey: undefined }));
 export { addAccount, removeAccount };
 
 // --- Çalışmalar ---

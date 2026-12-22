@@ -10,9 +10,8 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@ai-sdk/gateway": "^4.0.176",
+    "@anthropic-ai/sdk": "^1.24.0",
     "@ffmpeg/core": "^0.13.0",
-    "ai": "^7.1.15",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

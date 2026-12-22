@@ -1,4 +1,4 @@
-// ffmpeg ile teknik kontrol, kalite kontrol kopyası ve Instagram'a uygun dosya. ffmpeg tarayıcıda, ayrı bir iş parçacığında çalışır.
+// ffmpeg ile teknik kontrol, kalite kontrol kareleri ve Instagram'a uygun dosya. ffmpeg tarayıcıda, ayrı bir iş parçacığında çalışır.
 import type { TechReport } from "./types";
 
 type Reply = { id: number; result?: unknown; error?: string };
@@ -91,17 +91,23 @@ function ranges(log: string, start: RegExp, dur: RegExp) {
 
 const at = (s: number) => `${s.toFixed(1)} sn`;
 
-/** Ölçülebilir hataları bulur ve modele gönderilecek küçük, sesli bir kopya üretir. */
+export type Frame = { at: number; image: Blob };
+
+/** Ölçülebilir hataları bulur ve modelin inceleyeceği kareleri çıkarır. */
 export const inspectVideo = (file: Blob, expected: { duration?: number; aspect?: string; audio?: boolean }) =>
-  withFfmpeg(file, async (ff): Promise<{ tech: TechReport; copy: Blob }> => {
+  withFfmpeg(file, async (ff): Promise<{ tech: TechReport; frames: Frame[] }> => {
     const p = await probe(ff);
+    // Hook için ilk 2 saniye saniyede 4 kare, sonrası saniyede 1 (uzun videoda en fazla 60 kare)
+    const gap = Math.max(1, (p.duration ?? 0) / 60);
+    const pick = `select='isnan(prev_selected_t)+gte(t-prev_selected_t,if(lt(t,2),0.25,${gap.toFixed(2)})-0.01)'`;
     const log = await ff.exec([
-    "-i", "in",
-    "-vf", "blackdetect=d=0.4:pix_th=0.08,freezedetect=n=0.001:d=1,scale='if(gt(iw,ih),-2,480)':'if(gt(iw,ih),480,-2)'",
-    ...(p.acodec ? ["-af", "silencedetect=n=-50dB:d=3,volumedetect", "-c:a", "aac", "-b:a", "64k", "-ac", "1"] : []),
-    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30", "-maxrate", "700k", "-bufsize", "1400k", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-    "copy.mp4",
-  ]); // prettier-ignore
+      "-i", "in",
+      "-map", "0:v:0",
+      "-vf", `blackdetect=d=0.4:pix_th=0.08,freezedetect=n=0.001:d=1,${pick},scale='if(gt(iw,ih),-2,480)':'if(gt(iw,ih),480,-2)',showinfo`,
+      "-fps_mode", "vfr", "-q:v", "4", "f%03d.jpg",
+      ...(p.acodec ? ["-map", "0:a:0", "-af", "silencedetect=n=-50dB:d=3,volumedetect", "-f", "null", "-"] : []),
+    ]); // prettier-ignore
+    const times = [...log.matchAll(/showinfo.*? n: *\d+ .*?pts_time:([\d.]+)/g)].map((m) => Number(m[1]));
     const issues: string[] = [];
     if (expected.duration && p.duration && Math.abs(p.duration - expected.duration) > 1.5)
       issues.push(`Süre ${p.duration.toFixed(1)} sn, istenen ${expected.duration} sn`);
@@ -118,19 +124,21 @@ export const inspectVideo = (file: Blob, expected: { duration?: number; aspect?:
       issues.push(`${at(s.start)}: ${s.dur?.toFixed(1) ?? "?"} sn sessizlik`);
     return {
       tech: { width: p.width, height: p.height, duration: p.duration, fps: p.fps, hasAudio: Boolean(p.acodec), issues },
-      copy: await ff.read("copy.mp4", "video/mp4"),
+      frames: await Promise.all(
+        times.map(async (t, i) => ({ at: t, image: await ff.read(`f${String(i + 1).padStart(3, "0")}.jpg`, "image/jpeg") })),
+      ),
     };
   });
 
 export const inspectImage = (file: Blob, aspect?: string) =>
-  withFfmpeg(file, async (ff): Promise<{ tech: TechReport; copy: Blob }> => {
+  withFfmpeg(file, async (ff): Promise<{ tech: TechReport; frames: Frame[] }> => {
     const p = await probe(ff);
     await ff.exec(["-i", "in", "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-q:v", "4", "copy.jpg"]);
     const [aw, ah] = (aspect ?? "").split(":").map(Number);
     const issues = aw && ah && Math.abs(p.width / p.height / (aw / ah) - 1) > 0.04 ? [`Kadraj ${p.width}×${p.height}, istenen ${aspect}`] : [];
     return {
       tech: { width: p.width, height: p.height, duration: null, fps: null, hasAudio: false, issues },
-      copy: await ff.read("copy.jpg", "image/jpeg"),
+      frames: [{ at: 0, image: await ff.read("copy.jpg", "image/jpeg") }],
     };
   });
 
