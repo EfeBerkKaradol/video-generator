@@ -1,0 +1,962 @@
+{
+ "animation_studio_video": [
+  {
+   "key": "style",
+   "options": [
+    {
+     "name": "1990s Retro Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "retro90"
+      }
+     }
+    },
+    {
+     "name": "Modern TV Anime",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "modern_tv"
+      }
+     }
+    },
+    {
+     "name": "Shoujo",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "shoujo"
+      }
+     }
+    },
+    {
+     "name": "Shounen Action",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "shounen"
+      }
+     }
+    },
+    {
+     "name": "Realistic Seinen",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "seinen"
+      }
+     }
+    },
+    {
+     "name": "Hand-Drawn Anime Film",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "film"
+      }
+     }
+    },
+    {
+     "name": "1980s Retro Sci-Fi",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "neon80"
+      }
+     }
+    },
+    {
+     "name": "Indie Animation",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "indie"
+      }
+     }
+    },
+    {
+     "name": "Mekha",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "mekha"
+      }
+     }
+    },
+    {
+     "name": "Chibi",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "chibi"
+      }
+     }
+    },
+    {
+     "name": "Glowing Elemental",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "glow"
+      }
+     }
+    },
+    {
+     "name": "Dark Sakuga",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "darksak"
+      }
+     }
+    },
+    {
+     "name": "Neon Angular",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "neon"
+      }
+     }
+    },
+    {
+     "name": "Hatched Pose Opera",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "hatched"
+      }
+     }
+    },
+    {
+     "name": "Duotone Opening",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "duotone"
+      }
+     }
+    },
+    {
+     "name": "Cobalt Pastel Graphics",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "cobalt_pastel"
+      }
+     }
+    },
+    {
+     "name": "Crisp Pop Graphics",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "crisp_pop"
+      }
+     }
+    },
+    {
+     "name": "Dry Ink Print",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "dry_ink"
+      }
+     }
+    },
+    {
+     "name": "Elastic Grain Graphics",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "elastic_grain"
+      }
+     }
+    },
+    {
+     "name": "Elastic Ink Cartoon",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "elastic_ink"
+      }
+     }
+    },
+    {
+     "name": "Layered Paper",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "layered_paper"
+      }
+     }
+    },
+    {
+     "name": "Clay Bas-Relief",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "clay_relief"
+      }
+     }
+    },
+    {
+     "name": "Iridescent Pencil Sculpture",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "iridescent_pencil"
+      }
+     }
+    },
+    {
+     "name": "Chunky Textured Low-Poly",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "chunky_lowpoly"
+      }
+     }
+    },
+    {
+     "name": "Classic Hand-Drawn Cartoon",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "classic_cartoon"
+      }
+     }
+    },
+    {
+     "name": "3D/2D Comic Hybrid",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "comic_hybrid"
+      }
+     }
+    },
+    {
+     "name": "Pixel Grid",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "pixel_grid"
+      }
+     }
+    },
+    {
+     "name": "Retro Polygonal 3D",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "retro_poly"
+      }
+     }
+    },
+    {
+     "name": "Volumetric 3D Print Comic",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "print_comic"
+      }
+     }
+    },
+    {
+     "name": "Pop-Art Anime",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "popart_anime"
+      }
+     }
+    },
+    {
+     "name": "Expressionist Graphics",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "expressionist"
+      }
+     }
+    },
+    {
+     "name": "90s Adult Drama Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "90s-adult-drama-cel"
+      }
+     }
+    },
+    {
+     "name": "Woodblock Memory Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "woodblock-memory-cel"
+      }
+     }
+    },
+    {
+     "name": "Cold Winter City Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "cold-winter-city-cel"
+      }
+     }
+    },
+    {
+     "name": "Hyper-Crisp Noon Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "hyper-crisp-noon-cel"
+      }
+     }
+    },
+    {
+     "name": "Thick-Line Mid-Century Cartoon",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "thick-line-mid-century-cartoon"
+      }
+     }
+    },
+    {
+     "name": "Lineless Gouache Cut-Out",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "lineless-gouache-cut-out"
+      }
+     }
+    },
+    {
+     "name": "Cold Grey-Blue Cut-Out",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "cold-grey-blue-cut-out"
+      }
+     }
+    },
+    {
+     "name": "Warm Lamplit Cartoon",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "warm-lamplit-cartoon"
+      }
+     }
+    },
+    {
+     "name": "Rough-Ink Earthy Action",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "rough-ink-earthy-action"
+      }
+     }
+    },
+    {
+     "name": "Brass Rubber-Hose Ink",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "brass-rubber-hose-ink"
+      }
+     }
+    },
+    {
+     "name": "Illuminated Manuscript Page",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "illuminated-manuscript-page"
+      }
+     }
+    },
+    {
+     "name": "Red-Black Stark Poster",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "red-black-stark-poster"
+      }
+     }
+    },
+    {
+     "name": "Watercolour Memory Bloom",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "watercolour-memory-bloom"
+      }
+     }
+    },
+    {
+     "name": "Sketchy Pencil Forest Wash",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "sketchy-pencil-forest-wash"
+      }
+     }
+    },
+    {
+     "name": "Heavy Sunset Mecha Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "heavy-sunset-mecha-cel"
+      }
+     }
+    },
+    {
+     "name": "Lean Muted Adult Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "lean-muted-adult-cel"
+      }
+     }
+    },
+    {
+     "name": "Cold Blizzard Sword Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "cold-blizzard-sword-cel"
+      }
+     }
+    },
+    {
+     "name": "Retro Lilac Space Action",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "retro-lilac-space-action"
+      }
+     }
+    },
+    {
+     "name": "Dark Single-Take Fight",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "dark-single-take-fight"
+      }
+     }
+    },
+    {
+     "name": "Bright 90s Chase Cartoon",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "bright-90s-chase-cartoon"
+      }
+     }
+    },
+    {
+     "name": "Wobbly Ink Screentone",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "wobbly-ink-screentone"
+      }
+     }
+    },
+    {
+     "name": "Soft Round 60s Cartoon",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "soft-round-60s-cartoon"
+      }
+     }
+    },
+    {
+     "name": "One-Accent Night Poster",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "one-accent-night-poster"
+      }
+     }
+    },
+    {
+     "name": "Clean Sunny Vector",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "clean-sunny-vector"
+      }
+     }
+    },
+    {
+     "name": "Eerie Slate Flat Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "eerie-slate-flat-cel"
+      }
+     }
+    },
+    {
+     "name": "Rough Concept Sketch",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "rough-concept-sketch"
+      }
+     }
+    },
+    {
+     "name": "Medieval Firelit Flat",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "medieval-firelit-flat"
+      }
+     }
+    },
+    {
+     "name": "Cold Navy Brush Crypt",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "cold-navy-brush-crypt"
+      }
+     }
+    },
+    {
+     "name": "Heavy Outline Flat Action",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "heavy-outline-flat-action"
+      }
+     }
+    },
+    {
+     "name": "Cold Spotlight Brush Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "cold-spotlight-brush-cel"
+      }
+     }
+    },
+    {
+     "name": "Bleached Night Chunky",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "bleached-night-chunky"
+      }
+     }
+    },
+    {
+     "name": "One-Hue Graphic Masses",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "one-hue-graphic-masses"
+      }
+     }
+    },
+    {
+     "name": "Mauve Low-Sun Ink",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "mauve-low-sun-ink"
+      }
+     }
+    },
+    {
+     "name": "Blue-Red Split Ink",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "blue-red-split-ink"
+      }
+     }
+    },
+    {
+     "name": "White Lattice Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "white-lattice-cel"
+      }
+     }
+    },
+    {
+     "name": "Sunny Island Comedy Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "sunny-island-comedy-cel"
+      }
+     }
+    },
+    {
+     "name": "Olive Moss Courtyard Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "olive-moss-courtyard-cel"
+      }
+     }
+    },
+    {
+     "name": "Hatched Hot-Colour Comic",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "hatched-hot-colour-comic"
+      }
+     }
+    },
+    {
+     "name": "80s Ochre-Teal Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "80s-ochre-teal-cel"
+      }
+     }
+    },
+    {
+     "name": "80s Print-Colour Comic",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "80s-print-colour-comic"
+      }
+     }
+    },
+    {
+     "name": "Black Ink Grey Wash",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "black-ink-grey-wash"
+      }
+     }
+    },
+    {
+     "name": "Bright-On-Black Comic",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "bright-on-black-comic"
+      }
+     }
+    },
+    {
+     "name": "Black And One-Colour",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "black-and-one-colour"
+      }
+     }
+    },
+    {
+     "name": "Blocky Folk Storybook",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "blocky-folk-storybook"
+      }
+     }
+    },
+    {
+     "name": "Angular Adventure Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "angular-adventure-cel"
+      }
+     }
+    },
+    {
+     "name": "Cream Turquoise Daylight",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "cream-turquoise-daylight"
+      }
+     }
+    },
+    {
+     "name": "Golden-Hour Ochre",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "golden-hour-ochre"
+      }
+     }
+    },
+    {
+     "name": "Saturated Navy Night",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "saturated-navy-night"
+      }
+     }
+    },
+    {
+     "name": "Sandy Peach Shore",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "sandy-peach-shore"
+      }
+     }
+    },
+    {
+     "name": "Airy Shadowless Daytime",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "airy-shadowless-daytime"
+      }
+     }
+    },
+    {
+     "name": "Pastel Halftone Dance",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "pastel-halftone-dance"
+      }
+     }
+    },
+    {
+     "name": "Vivid Seaside Town",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "vivid-seaside-town"
+      }
+     }
+    },
+    {
+     "name": "Stippled White Day",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "stippled-white-day"
+      }
+     }
+    },
+    {
+     "name": "Gothic Horror",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "gothic-horror"
+      }
+     }
+    },
+    {
+     "name": "Graphic 2D Action",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "graphic-2d-action"
+      }
+     }
+    },
+    {
+     "name": "Kawaii Retro",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "kawaii-retro"
+      }
+     }
+    },
+    {
+     "name": "Flat Geometric",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "flat-geometric"
+      }
+     }
+    },
+    {
+     "name": "Vintage Ink Comic",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "vintage-ink-comic"
+      }
+     }
+    },
+    {
+     "name": "Gouache Dreamscape",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "gouache-dreamscape"
+      }
+     }
+    },
+    {
+     "name": "Y2K Cel",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "y2k-cel"
+      }
+     }
+    },
+    {
+     "name": "Colored-Pencil Sports",
+     "params": {
+      "style": {
+       "source": "higgsfield",
+       "id": "colored-pencil-sports"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "key": "palette",
+   "options": [
+    {
+     "name": "Joy",
+     "params": {
+      "palette": "joy"
+     }
+    },
+    {
+     "name": "Sadness",
+     "params": {
+      "palette": "sadness"
+     }
+    },
+    {
+     "name": "Calm",
+     "params": {
+      "palette": "calm"
+     }
+    },
+    {
+     "name": "Rage",
+     "params": {
+      "palette": "rage"
+     }
+    },
+    {
+     "name": "Fear",
+     "params": {
+      "palette": "fear"
+     }
+    },
+    {
+     "name": "Romance",
+     "params": {
+      "palette": "romance"
+     }
+    },
+    {
+     "name": "Nostalgia",
+     "params": {
+      "palette": "nostalgia"
+     }
+    },
+    {
+     "name": "Mystery",
+     "params": {
+      "palette": "mystery"
+     }
+    },
+    {
+     "name": "Hope",
+     "params": {
+      "palette": "hope"
+     }
+    },
+    {
+     "name": "Loneliness",
+     "params": {
+      "palette": "lonely"
+     }
+    },
+    {
+     "name": "Spring Bloom",
+     "params": {
+      "palette": "spring"
+     }
+    },
+    {
+     "name": "High Summer",
+     "params": {
+      "palette": "summer"
+     }
+    },
+    {
+     "name": "Golden Autumn",
+     "params": {
+      "palette": "autumn"
+     }
+    },
+    {
+     "name": "Deep Winter",
+     "params": {
+      "palette": "winter"
+     }
+    },
+    {
+     "name": "Rainy Day",
+     "params": {
+      "palette": "rain"
+     }
+    },
+    {
+     "name": "Thunderstorm",
+     "params": {
+      "palette": "storm"
+     }
+    },
+    {
+     "name": "Morning Fog",
+     "params": {
+      "palette": "fog"
+     }
+    },
+    {
+     "name": "Blizzard",
+     "params": {
+      "palette": "blizzard"
+     }
+    },
+    {
+     "name": "Heatwave",
+     "params": {
+      "palette": "heat"
+     }
+    },
+    {
+     "name": "Clear Sky",
+     "params": {
+      "palette": "clear"
+     }
+    }
+   ]
+  }
+ ]
+}

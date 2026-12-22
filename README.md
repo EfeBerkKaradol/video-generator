@@ -1,62 +1,70 @@
 # Reels Stüdyo
 
-Kişisel video üretim paneli. Videonun açıklamasını Türkçe yazarsın, Claude bunu video modeline uygun
-detaylı bir İngilizce prompta çevirir, sen istersen düzenler ya da revize ettirirsin, sonra video üretilir.
-Çıktı her zaman **Reels formatında: dikey 9:16, Full HD 1080×1920**.
+Kişisel video ve görsel üretim paneli. Fikrini Türkçe yazarsın; panel promptu hazırlar, denetler,
+Higgsfield'da ürettirir, sonucu izleyip puanlar, zayıfsa promptu düzeltip yeniden üretir. Beğendiğini
+seçtiğin Instagram hesabında paylaşırsın.
 
-## Nasıl çalışır
+## Akış
 
-1. **Videoyu anlat** – açıklama, model, süre, ses.
-2. **Promptu kontrol et** – Claude (Vercel AI Gateway üzerinden `anthropic/claude-sonnet-5.5`) promptu yazar:
-   ilk saniyede dikkat çeken açılış, saniye saniye akış, kamera, ışık, ses; Instagram arayüzünün kapattığı
-   üst/alt bölgeleri boş bırakan dikey kadraj. İstersen "daha gece olsun" gibi bir notla revize ettirirsin.
-3. **Videoyu üret** – seçilen modele `aspectRatio: 9:16`, `resolution: 1080p` ile gönderilir. Üretim arka
-   planda sürer (1-5 dk); sayfayı kapatsan da kaldığı yerden devam eder. Bitince video kaydedilir, panelde
-   oynar ve çözünürlüğü (1080×1920) yeşil olarak gösterilir.
+1. **Yaz**: Claude fikri İngilizce üretim promptuna, açıklamaya ve 5 hashtag'e çevirir.
+2. **Denetle**: Hook (ilk 2 saniye), netlik, aksiyon, tutarlılık ve final puanlanır; zayıf yerler düzeltilir.
+   Hook 8'in altındaysa ikinci tur yapılır. İstersen promptu ve ayarları değiştirip onaylarsın.
+3. **Üret**: Higgsfield modeliyle, panelde seçtiğin ayarlarla.
+4. **Kalite**: ffmpeg siyah ekran, donma, sessizlik, süre ve kadrajı ölçer; video okuyabilen bir model videoyu
+   sesli izleyip puanlar. Geçme puanının altındaysa ya da kritik hata varsa Claude promptu düzeltir, 3'e döner.
+5. **Paylaş**: Reels + profil akışı, yalnızca Reels, tek görsel gönderi, kaydırmalı gönderi ya da hikâye.
 
-Modeller (hepsi AI Gateway üzerinden, 1080p dikey destekli):
+Panel açıkken aşamalar kendiliğinden ilerler; kapatırsan bir sonraki açılışta kaldığı yerden devam eder.
 
-| Model | Süre | ≈ 1080p fiyat |
+## Unlimited ve kredi
+
+| | Unlimited | Kredi |
 |---|---|---|
-| Veo 3.1 Fast (varsayılan) | 4/6/8 sn | 0,15 $/sn sesli, 0,10 $/sn sessiz |
-| Veo 3.1 | 4/6/8 sn | 0,40 $/sn sesli |
-| Veo 3.1 Lite | 4/6/8 sn | 0,08 $/sn sesli |
-| Wan 3.0 | 5–30 sn | 0,20 $/sn |
-| Seedance 2.5 | 5–30 sn | token bazlı |
-| Grok Imagine 1.5 | 6–15 sn | 0,25 $/sn |
-| HeyGen Video | 5–15 sn | 0,075 $/sn |
+| Harcama | Yok | Her üretim kredi harcar |
+| Generate'e kim basar | Sen, Higgsfield sitesinde | Panel |
+| Sonuç | Panel, promptundan tanıyıp kendisi alır | Panel kendisi alır |
 
-Model listesi `src/lib/models.ts` dosyasında.
+Higgsfield, unlimited üretimi yalnızca kendi sitesinde açıyor; MCP, CLI ve diğer otomatik araçlar her zaman
+kredi düşüyor ([kaynak](https://higgsfield.ai/creator-hub/help-center/credits/what-are-unlimited-models-and-which-plans-include-them)).
+Higgsfield bağlantıya unlimited hakkı verirse (`unlim.available`) panel bunu görür ve üretimi kendisi başlatır.
 
-## Vercel'e kurulum (önerilen)
+Kredi modunda her çalışmanın bir üst sınırı vardır ve her üretimden önce fiyat sorulur; sınır aşılacaksa panel
+durur. Higgsfield'ın yanıtı kaybolursa üretim kendiliğinden tekrar gönderilmez.
 
-1. Vercel'de **Add New → Project** ile bu repoyu içe aktar ve deploy et.
-2. **AI Gateway → Credits** bölümünden kredi yükle (video üretimi için en az 10 $ bakiye gerekiyor).
-   Vercel'de çalışırken anahtar otomatik gelir (OIDC), ayrıca `AI_GATEWAY_API_KEY` eklemen gerekmez.
-3. Projede **Storage → Create → Blob** ile bir Blob deposu oluşturup projeye bağla
-   (`BLOB_READ_WRITE_TOKEN` otomatik eklenir). Videolar burada kalıcı saklanır.
-4. **Settings → Environment Variables** içine `PANEL_PASSWORD` ekle ve yeniden deploy et.
+## Kurulum (Vercel)
 
-> Not: Blob deposu **public** erişimli olmalı. Video adresleri tahmin edilemeyen rastgele adlar taşır.
+1. Vercel'de **Add New → Project** ile bu repoyu içe aktar.
+2. **Storage → Create → Blob**: **public** bir depo oluştur, projeye bağla ve bağlantıda **read-write token**
+   seçeneğini aç.
+3. **Settings → Environment Variables**: `PANEL_PASSWORD` ekle.
+4. **AI Gateway → Credits**: prompt yazımı ve kalite kontrol için bakiye yükle.
+5. Yeniden deploy et, panele gir, **Bağlantılar** sekmesinden Higgsfield ve Instagram'ı bağla.
+
+Instagram için hesabın İşletme ya da İçerik Üreticisi olması ve Meta uygulamasından alınan bir erişim anahtarı
+(`instagram_business_basic`, `instagram_business_content_publish`) gerekir. Anahtar 60 gün geçerlidir; panel
+açıldıkça yenilenir.
+
+Medya ve çalışma kayıtları public Blob deposunda tahmin edilemeyen adreslerde durur. Hesap anahtarları şifrelidir.
 
 ## Bilgisayarda çalıştırma
 
 ```bash
-cp .env.example .env.local   # AI_GATEWAY_API_KEY ve PANEL_PASSWORD'ü doldur
+cp .env.example .env.local
 npm install
 npm run dev                  # http://localhost:3000
 ```
 
-Blob anahtarı yoksa videolar `./data` klasörüne kaydedilir.
+Kayıtlar `./data` klasörüne yazılır. Instagram dosyayı internetten çektiği için paylaşım yalnızca Vercel'de çalışır.
 
 ## Yapı
 
-- `src/app/page.tsx` – panel arayüzü
-- `src/lib/promptWriter.ts` – Claude'un prompt yazma talimatı
-- `src/app/api/prompt` – açıklama → prompt
-- `src/app/api/video/start` – üretimi başlatır (`experimental_startVideo`)
-- `src/app/api/video/status` – durumu sorar, bitince videoyu indirip saklar (`experimental_getVideoStatus`)
-- `src/lib/storage.ts` – Vercel Blob veya yerel `./data`
-- `src/proxy.ts` – şifre koruması
+- `src/lib/engine.ts`: üretim hattının aşamaları ve kullanıcı kararları
+- `src/lib/ai.ts`: prompt yazımı, senaryo denetimi, kalite kontrol, prompt düzeltme talimatları
+- `src/lib/higgsfield/`: OAuth bağlantısı, model kataloğu, fiyat, üretim, geçmiş
+- `src/lib/fields.ts`: model tanımından panel alanları ve doğrulama
+- `src/lib/media.ts`: ffmpeg kontrolleri ve Instagram dönüşümü
+- `src/lib/instagram.ts`: hesaplar ve paylaşım
+- `src/lib/storage.ts`: sürümlü kayıtlar ve medya (Vercel Blob ya da `./data`)
+- `src/data/`: Higgsfield bağlı değilken kullanılan model kataloğu kopyası
 
-Next.js 16, AI SDK 7, Vercel AI Gateway, Tailwind CSS 4.
+Next.js 16, AI SDK 7, Vercel AI Gateway, MCP SDK, Tailwind CSS 4.

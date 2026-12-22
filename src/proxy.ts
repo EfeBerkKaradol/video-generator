@@ -3,7 +3,14 @@ import { AUTH_COOKIE, expectedToken } from "./lib/auth";
 
 export async function proxy(req: NextRequest) {
   const token = await expectedToken();
-  if (!token) return NextResponse.next(); // şifre ayarlı değil: açık
+  if (!token) {
+    if (!process.env.VERCEL) return NextResponse.next(); // bilgisayarda şifresiz kullanılabilir
+    // Panel kredi harcayıp Instagram'a gönderi atabildiği için internette şifresiz açılmaz
+    return new NextResponse("Panel kilitli: Vercel ayarlarında PANEL_PASSWORD ortam değişkenini ekleyip yeniden deploy et.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
   if (req.cookies.get(AUTH_COOKIE)?.value === token) return NextResponse.next();
 
   if (req.nextUrl.pathname.startsWith("/api/")) {
