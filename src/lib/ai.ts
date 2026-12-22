@@ -1,13 +1,39 @@
 // Panelin yapay zekâsı: Claude promptu yazar, eleştirir ve düzeltir; video okuyabilen bir model çıktıyı izler.
+import { createGateway } from "@ai-sdk/gateway";
 import { generateText, Output } from "ai";
-import { promises as fs } from "node:fs";
 import { z } from "zod";
 import { fieldsFor, labelFor, sanitizeParams } from "./fields";
+import { getSettings } from "./settings";
+import { UserError } from "./storage";
 import type { Attempt, CreativeControl, ModelDef, Plan, Qc, Review, Run, TechReport } from "./types";
 
-const PROMPT_MODEL = process.env.PROMPT_MODEL || "anthropic/claude-opus-5.6";
+const PROMPT_MODEL = "anthropic/claude-opus-5.6";
 /** Claude video dosyası izleyemediği için kalite kontrolü video girişli bir model yapar. */
-const QC_MODEL = process.env.QC_MODEL || "google/gemini-4-hydrogen";
+const QC_MODEL = "google/gemini-4-hydrogen";
+
+/** AI Gateway'in tarayıcıdan kabul ettiği başlıklar; fazlası isteği tümden engeller. */
+const ALLOWED = /^(authorization|content-type|ai-gateway-(auth-method|protocol-version)|ai-model-id|ai-language-model-(id|specification-version|streaming))$/i;
+
+const gatewayFor = (apiKey: string) =>
+  createGateway({
+    apiKey,
+    fetch: (url, init) => {
+      const headers = new Headers();
+      new Headers(init?.headers).forEach((v, k) => ALLOWED.test(k) && headers.set(k, v));
+      return fetch(url, { ...init, headers });
+    },
+  });
+
+async function modelOf(id: string) {
+  const { aiKey } = await getSettings();
+  if (!aiKey) throw new UserError("AI Gateway anahtarı eksik. Bağlantılar sekmesinden ekle.");
+  return gatewayFor(aiKey)(id);
+}
+
+/** Anahtarı doğrular ve kalan bakiyeyi (USD) döner. */
+export async function aiBalance(apiKey: string): Promise<number> {
+  return Number((await gatewayFor(apiKey).getCredits()).balance);
+}
 
 const RULES = `HOUSE RULES (what has worked on this account)
 1. Hook in the first 0-2 seconds: the strongest image, or a huge readable counter / score / clock at a tie. Never a slow opening, never an establishing shot first.
@@ -64,7 +90,7 @@ const system = (role: string) => `${role}\n\n${RULES}\n\nAll fields ending in "T
 
 async function ask<T>(sys: string, prompt: string, schema: z.ZodType<T>): Promise<T> {
   const { output } = await generateText({
-    model: PROMPT_MODEL,
+    model: await modelOf(PROMPT_MODEL),
     system: system(sys),
     prompt,
     output: Output.object({ schema }),
@@ -183,10 +209,10 @@ const qcSchema = z.object({
   ),
 });
 
-export async function qualityCheck(run: Run, attempt: Attempt, tech: TechReport, file: string, mime: string): Promise<Qc> {
+export async function qualityCheck(run: Run, attempt: Attempt, tech: TechReport, copy: Blob): Promise<Qc> {
   const isVideo = run.kind === "video";
   const { output } = await generateText({
-    model: QC_MODEL,
+    model: await modelOf(QC_MODEL),
     system: `You are the quality controller of a short-form ${isVideo ? "video" : "image"} studio. ${
       isVideo ? "Watch the whole video with sound" : "Study the whole image"
     } and report only what is really there, with times. Be strict: this goes public.
@@ -198,7 +224,7 @@ Fields ending in Tr are in Turkish.`,
       {
         role: "user",
         content: [
-          { type: "file", data: new Uint8Array(await fs.readFile(file)), mediaType: mime },
+          { type: "file", data: new Uint8Array(await copy.arrayBuffer()), mediaType: copy.type },
           {
             type: "text",
             text: `ORIGINAL IDEA:\n${run.idea}\n\nPROMPT USED:\n${attempt.prompt}\n\nSETTINGS: ${JSON.stringify(attempt.params)}\n\nMEASURED ISSUES: ${
@@ -222,12 +248,10 @@ Fields ending in Tr are in Turkish.`,
 export async function improvePrompt(run: Run, model: ModelDef): Promise<{ prompt: string; changesTr: string }> {
   // Kullanıcı bir sonucu seçip not yazdıysa o sonuçtan, yoksa son denemeden devam edilir
   const last = run.attempts.find((a) => a.n === run.best) ?? run.attempts.at(-1)!;
-  const report = last.failure
-    ? `The generation failed: ${last.failure}\nIf this is a content or copyright filter, remove whatever could trigger it and make the designs more original.`
-    : `QUALITY REPORT\n${JSON.stringify({ scores: last.qc?.scores, issues: last.qc?.issues, strengths: last.qc?.strengthsTr, measured: last.tech?.issues })}`;
+  const report = `QUALITY REPORT\n${JSON.stringify({ scores: last.qc?.scores, issues: last.qc?.issues, strengths: last.qc?.strengthsTr, measured: last.tech?.issues })}`;
   const history = run.attempts
-    .filter((a) => a !== last && !a.final)
-    .map((a) => `Attempt ${a.n}: score ${a.qc?.score ?? "failed"}; ${a.changesTr ?? "first version"}`)
+    .filter((a) => a !== last)
+    .map((a) => `Attempt ${a.n}: score ${a.qc?.score ?? "not checked"}; ${a.changesTr ?? "first version"}`)
     .join("\n");
   const r = await ask(
     `You repair generation prompts from evidence. Change what caused each reported problem, keep everything that worked word for word where possible. If a beat failed because it was too complex to generate, simplify it instead of describing it at greater length.`,

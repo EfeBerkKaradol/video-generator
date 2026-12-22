@@ -1,13 +1,11 @@
 // Instagram API (Instagram Login) ile paylaşım. Yalnızca kullanıcının Paylaş düğmesiyle başlar.
-import { UserError } from "./http";
-import { toInstagramImage, toInstagramVideo, withTemp } from "./media";
 import { getSettings, updateSettings, type InstagramAccount } from "./settings";
-import { ConflictError, downloadTo, readDocRev, saveMedia, writeDoc } from "./storage";
+import { ConflictError, isLocalMedia, UserError, writeDoc } from "./storage";
 import type { Post, PostStatus } from "./types";
 
 export const POSTS = "posts";
 const HOST = "https://graph.instagram.com";
-const VERSION = process.env.IG_API_VERSION || "v26.0";
+const VERSION = "v26.0";
 const DAY = 86_400_000;
 
 class InstagramError extends Error {}
@@ -81,22 +79,13 @@ const go = (post: Post, status: PostStatus, extra: Partial<Post> = {}): Post => 
   statusAt: new Date().toISOString(),
 });
 
-async function prepareItem(post: Post, item: Post["items"][number]): Promise<string> {
-  return withTemp(async (dir) => {
-    await downloadTo(item.url, `${dir}/in`);
-    const video = item.mime.startsWith("video/");
-    const out = `${dir}/out.${video ? "mp4" : "jpg"}`;
-    if (video) await toInstagramVideo(`${dir}/in`, out);
-    else await toInstagramImage(`${dir}/in`, out, post.type === "story");
-    const url = await saveMedia(out, video ? "video/mp4" : "image/jpeg");
-    if (!url.startsWith("https://")) throw new UserError("Instagram paylaşımı için panelin Vercel'de, Blob deposuyla çalışması gerekir.");
-    return url;
-  });
-}
+/** Instagram dosyayı internetten kendisi çeker: herkese açık adreste ve kabul ettiği türde olmalı. */
+export const canPostDirectly = (i: { url: string; mime: string }) =>
+  !isLocalMedia(i.url) && (i.mime === "video/mp4" || i.mime === "image/jpeg");
 
-function containerParams(post: Post, item: Post["items"][number], url: string): Record<string, string> {
+function containerParams(post: Post, item: Post["items"][number]): Record<string, string> {
   const video = item.mime.startsWith("video/");
-  const file: Record<string, string> = video ? { video_url: url } : { image_url: url };
+  const file: Record<string, string> = video ? { video_url: item.url } : { image_url: item.url };
   const ai: Record<string, string> = post.aiLabel ? { is_ai_generated: "true" } : {};
   switch (post.type) {
     case "carousel":
@@ -148,7 +137,7 @@ async function step(post: Post): Promise<Post | null> {
   const a = await accountOf(post);
   if (post.status === "preparing") {
     const ids: string[] = [];
-    for (const item of post.items) ids.push(await createContainer(a, containerParams(post, item, await prepareItem(post, item))));
+    for (const item of post.items) ids.push(await createContainer(a, containerParams(post, item)));
     return go(post, "processing", post.type === "carousel" ? { childIds: ids } : { containerId: ids[0] });
   }
   if (post.status === "processing") {
@@ -187,17 +176,13 @@ async function step(post: Post): Promise<Post | null> {
   return null;
 }
 
-export async function advancePost(id: string, rev: number): Promise<Post> {
-  const post = await readDocRev<Post>(POSTS, id, rev);
-  if (!post) throw new ConflictError();
-  let next: Post | null;
+export async function stepPost(post: Post): Promise<Post | null> {
   try {
-    next = await step(post);
+    return await step(post);
   } catch (e) {
     if (e instanceof ConflictError) throw e;
     // Yayın öncesi ağ hataları tekrar denenir; Instagram'ın reddi kalıcıdır
     if (!(e instanceof InstagramError || e instanceof UserError) && post.status !== "preparing") throw e;
-    next = go(post, "error", { message: e instanceof Error ? e.message : String(e) });
+    return go(post, "error", { message: e instanceof Error ? e.message : String(e) });
   }
-  return next ? writeDoc(POSTS, next) : post;
 }

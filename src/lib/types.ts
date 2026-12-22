@@ -1,4 +1,4 @@
-// Panel ile sunucunun ortak tipleri (yalnızca tip; sunucu kodu içermez).
+// Panelin ortak tipleri.
 
 export type Kind = "video" | "image";
 
@@ -40,13 +40,10 @@ export type Params = Record<string, unknown>;
 export type MediaRef = {
   role: string;
   name: string;
+  /** Bu tarayıcıdaki dosya ("media:<id>"). */
   url: string;
-  /** Higgsfield'daki mevcut iş; yoksa url üretim sırasında Higgsfield'a yüklenir. */
-  jobId?: string;
-  mediaId?: string;
+  mime?: string;
 };
-
-export type PayMode = "unlimited" | "credits";
 
 export type Review = {
   round: number;
@@ -95,34 +92,21 @@ export type Attempt = {
   changesTr?: string;
   params: Params;
   startedAt: string;
-  cost?: number;
-  jobId?: string;
-  sourceUrl?: string;
+  /** Higgsfield'daki dosyanın adresi ya da bu tarayıcıya yüklenen dosya ("media:<id>"). */
   mediaUrl?: string;
   mime?: string;
-  bytes?: number;
   tech?: TechReport;
   qc?: Qc;
-  failure?: string;
-  /** Beğenilen taslağın 1080p son hali. */
-  final?: boolean;
 };
 
 export type Stage =
   | "writing"
   | "checking"
   | "review"
-  | "submit"
-  | "submitting"
   | "manual"
-  | "generating"
-  | "fetching"
   | "qc"
   | "improving"
   | "done"
-  | "paused"
-  | "unknown"
-  | "error"
   | "stopped";
 
 export type Run = {
@@ -130,7 +114,6 @@ export type Run = {
   rev: number;
   kind: Kind;
   idea: string;
-  mode: PayMode;
   modelId: string;
   modelName: string;
   params: Params;
@@ -139,12 +122,9 @@ export type Run = {
     /** Toplam üretim denemesi (ilk üretim dahil). */
     maxAttempts: number;
     minScore: number;
-    /** Prompt hazır olunca onay beklemeden üretime geç. */
+    /** Prompt hazır olunca onay beklemeden üretim adımına geç. */
     autoStart: boolean;
-    /** Kredi modunda bu çalışmanın harcayabileceği en fazla kredi. */
-    creditCap: number;
   };
-  spent: number;
   stage: Stage;
   stageAt: string;
   message?: string;
@@ -160,18 +140,8 @@ export type Run = {
   createdAt: string;
 };
 
-/** İstemcinin kendi kendine ilerletebileceği aşamalar. */
-export const ACTIVE_STAGES: Stage[] = [
-  "writing",
-  "checking",
-  "submit",
-  "submitting",
-  "manual",
-  "generating",
-  "fetching",
-  "qc",
-  "improving",
-];
+/** Panelin kendi kendine ilerlettiği aşamalar. */
+export const ACTIVE_STAGES: Stage[] = ["writing", "checking", "qc", "improving"];
 
 export type PostType = "reels" | "reels_only" | "image" | "carousel" | "story";
 
@@ -198,12 +168,6 @@ export type Post = {
 };
 
 export type PanelState = {
-  higgsfield: { connected: boolean; credits?: number; plan?: string; error?: string };
-  /** Higgsfield bu bağlantıya otomatik unlimited hakkı veriyor mu? */
-  autoUnlimited: boolean;
+  ai: { connected: boolean; balance?: number; error?: string };
   instagram: { id: string; username: string; expiresAt: string }[];
-  ai: boolean;
-  storage: "blob" | "local";
 };
-
-export type HistoryItem = { id: string; model: string; prompt: string; url: string; createdAt: number };

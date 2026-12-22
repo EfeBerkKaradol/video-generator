@@ -1,72 +1,86 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { addAccount, messageOf, removeAccount, removeAiKey, saveAiKey } from "@/lib/panel";
 import type { PanelState } from "@/lib/types";
-import { api, messageOf } from "./api";
 import { Button, ErrorNote, Field, Input } from "./ui";
 
-export function Connections({ state, notice, onChange }: { state: PanelState; notice: string | null; onChange: () => Promise<void> }) {
+const Out = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer" className="text-white underline underline-offset-2">
+    {children}
+  </a>
+);
+
+export function Connections({ state, onChange }: { state: PanelState; onChange: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [token, setToken] = useState("");
-  const hf = state.higgsfield;
 
-  const run = (fn: () => Promise<unknown>) => async () => {
+  async function run(fn: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
     try {
       await fn();
+      await onChange();
+      return true;
     } catch (e) {
       setError(messageOf(e));
+      return false;
     } finally {
       setBusy(false);
     }
-  };
-
-  const connect = run(async () => {
-    window.location.assign((await api<{ url: string }>("/api/higgsfield/connect", {})).url);
-  });
+  }
 
   return (
     <div className="max-w-2xl space-y-10">
-      <ErrorNote>{error ?? notice}</ErrorNote>
+      <p className="text-sm leading-relaxed text-muted">
+        Anahtarlar, çalışmalar ve yüklediğin dosyalar yalnızca bu tarayıcıda durur. Siteye ya da GitHub&apos;a yazılmaz; başka bir cihazda yeniden
+        eklemen gerekir. Ortak kullanılan bir bilgisayarda anahtar ekleme.
+      </p>
+      <ErrorNote>{error}</ErrorNote>
+
       <section className="space-y-3">
-        <h2 className="font-semibold">Higgsfield</h2>
-        {hf.connected ? (
-          <p className="text-sm">
-            Bağlı{hf.plan && ` · ${hf.plan} plan`}
-            {hf.credits !== undefined && ` · ${hf.credits} kredi`}
-          </p>
+        <h2 className="font-semibold">Yapay zekâ</h2>
+        {state.ai.connected ? (
+          <div className="flex items-center gap-3 text-sm">
+            <span className="flex-1">AI Gateway bağlı{state.ai.balance !== undefined && ` · bakiye $${state.ai.balance.toFixed(2)}`}</span>
+            <Button look="quiet" disabled={busy} onClick={() => run(removeAiKey)}>
+              Kaldır
+            </Button>
+          </div>
         ) : (
           <p className="text-sm leading-relaxed text-muted">
-            Kendi hesabınla giriş yapıp onay verirsin; şifren panele gelmez. Bağlanınca canlı model listesi, fiyat, otomatik üretim ve Higgsfield
-            geçmişinden sonuç alma açılır.
+            Prompt yazımı, senaryo denetimi ve kalite kontrol için gerekir.{" "}
+            <Out href="https://vercel.com/ai-gateway">Vercel AI Gateway</Out>&apos;de bakiye yükle, bir API anahtarı oluştur ve anahtara harcama sınırı koy.
           </p>
         )}
-        <ErrorNote>{hf.error}</ErrorNote>
-        <div className="flex gap-2">
-          <Button look={hf.connected && !hf.error ? "ghost" : "primary"} disabled={busy} onClick={connect}>
-            {hf.connected ? "Yeniden bağla" : "Higgsfield'ı bağla"}
-          </Button>
-          {hf.connected && (
-            <Button look="quiet" disabled={busy} onClick={run(async () => (await api("/api/higgsfield/connect", {}, "DELETE"), onChange()))}>
-              Bağlantıyı kes
-            </Button>
-          )}
-        </div>
+        <ErrorNote>{state.ai.error}</ErrorNote>
+        <KeyForm label="AI Gateway anahtarı" button={state.ai.connected ? "Değiştir" : "Bağla"} busy={busy} onSave={(k) => run(() => saveAiKey(k))} />
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">Higgsfield</h2>
+        <p className="text-sm leading-relaxed text-muted">
+          Bağlantı gerekmez. Higgsfield başka sitelerden gelen istekleri kapattığı için üretimi kendi sitesinde sen başlatır, sonucun adresini panele
+          yapıştırırsın.
+        </p>
       </section>
 
       <section className="space-y-4">
         <h2 className="font-semibold">Instagram</h2>
+        <p className="text-sm leading-relaxed text-muted">
+          İsteğe bağlı. Hesap bağlamadan da telefondaki Instagram uygulamasıyla paylaşabilirsin. Panelden tek dokunuşla yayınlamak için:
+        </p>
         {state.instagram.length > 0 && (
           <ul className="divide-y divide-line border-y border-line text-sm">
             {state.instagram.map((a) => (
               <li key={a.id} className="flex items-center gap-3 py-2">
                 <span className="flex-1">
                   @{a.username}{" "}
-                  <span className="text-xs text-muted">anahtar {new Date(a.expiresAt).toLocaleDateString("tr-TR")} tarihine kadar geçerli, kendisi yenilenir</span>
+                  <span className="text-xs text-muted">
+                    anahtar {new Date(a.expiresAt).toLocaleDateString("tr-TR")} tarihine kadar geçerli, panel açıldıkça yenilenir
+                  </span>
                 </span>
-                <Button look="quiet" disabled={busy} onClick={run(async () => (await api("/api/instagram/accounts", { id: a.id }, "DELETE"), onChange()))}>
+                <Button look="quiet" disabled={busy} onClick={() => run(() => removeAccount(a.id))}>
                   Kaldır
                 </Button>
               </li>
@@ -76,39 +90,35 @@ export function Connections({ state, notice, onChange }: { state: PanelState; no
         <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-muted">
           <li>Instagram hesabın İşletme ya da İçerik Üreticisi türünde olmalı (Instagram ayarları, Hesap türü).</li>
           <li>
-            <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer" className="text-white underline underline-offset-2">
-              Meta for Developers
-            </a>
-            {" "}
-            sayfasında bir uygulama oluştur ve Instagram ürününü ekle.
+            <Out href="https://developers.facebook.com/apps/">Meta for Developers</Out> sayfasında bir uygulama oluştur ve Instagram ürününü ekle.
           </li>
           <li>Instagram girişli API kurulumunda hesabını ekle ve erişim anahtarı üret (içerik yayınlama izni açık olsun).</li>
-          <li>Anahtarı buraya yapıştır. Şifreli saklanır.</li>
+          <li>Anahtarı buraya yapıştır.</li>
         </ol>
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => {
-              await api("/api/instagram/accounts", { token });
-              setToken("");
-              await onChange();
-            })();
-          }}
-        >
-          <div className="flex-1">
-            <Field label="Erişim anahtarı">
-              <Input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
-            </Field>
-          </div>
-          <Button type="submit" disabled={busy || token.trim().length < 20}>
-            Hesabı ekle
-          </Button>
-        </form>
-        {state.storage === "local" && (
-          <p className="text-sm text-amber-300">Panel şu an bilgisayarda çalışıyor. Instagram dosyayı internetten çektiği için paylaşım yalnızca Vercel&apos;de çalışır.</p>
-        )}
+        <KeyForm label="Instagram erişim anahtarı" button="Hesabı ekle" busy={busy} onSave={(k) => run(() => addAccount(k))} />
       </section>
     </div>
+  );
+}
+
+function KeyForm({ label, button, busy, onSave }: { label: string; button: string; busy: boolean; onSave: (key: string) => Promise<boolean> }) {
+  const [key, setKey] = useState("");
+  return (
+    <form
+      className="flex items-end gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await onSave(key.trim())) setKey("");
+      }}
+    >
+      <div className="flex-1">
+        <Field label={label}>
+          <Input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
+        </Field>
+      </div>
+      <Button type="submit" disabled={busy || key.trim().length < 20}>
+        {button}
+      </Button>
+    </form>
   );
 }

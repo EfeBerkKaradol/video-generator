@@ -1,23 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { defaultParams, mediaRoles, roleLabel } from "@/lib/fields";
-import type { CreativeControl, HistoryItem, Kind, MediaRef, ModelDef, PanelState, Params, PayMode, Run } from "@/lib/types";
-import { api, messageOf, uploadFile } from "./api";
-import { HistoryPicker } from "./HistoryPicker";
+import { controlsFor, MODELS as models } from "@/lib/catalog";
+import { createRun, messageOf } from "@/lib/panel";
+import { saveMedia } from "@/lib/storage";
+import type { Kind, MediaRef, PanelState, Params, Run } from "@/lib/types";
 import { ParamFields } from "./ParamFields";
-import { Button, Check, ErrorNote, Field, Input, Segmented, Select, Textarea } from "./ui";
+import { Button, Check, ErrorNote, Field, Input, Media, Segmented, Select, Textarea } from "./ui";
 
 export type Seed = { kind: Kind; idea: string; modelId: string; params: Params; medias: MediaRef[] };
 
 export function Composer({
   state,
-  models,
   seed,
   onCreated,
 }: {
   state: PanelState;
-  models: Record<Kind, ModelDef[]>;
   seed: Seed | null;
   onCreated: (r: Run) => void;
 }) {
@@ -27,50 +26,20 @@ export function Composer({
   const model = models[kind].find((m) => m.id === modelId) ?? models[kind][0];
   const [params, setParams] = useState<Params>(seed?.params ?? defaultParams(model));
   const [medias, setMedias] = useState<MediaRef[]>(seed?.medias ?? []);
-  const [mode, setMode] = useState<PayMode>("unlimited");
   const [maxAttempts, setMaxAttempts] = useState(3);
   const [minScore, setMinScore] = useState(7.5);
   const [autoStart, setAutoStart] = useState(false);
-  const [controls, setControls] = useState<{ id: string; list: CreativeControl[] }>({ id: "", list: [] });
-  const [price, setPrice] = useState<{ key: string; credits?: number; error?: string } | null>(null);
-  const [cap, setCap] = useState<number | null>(null);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const roles = mediaRoles(model);
-  const connected = state.higgsfield.connected;
-
-  useEffect(() => {
-    let live = true;
-    api<{ controls: CreativeControl[] }>(`/api/models/${kind}/${model.id}`)
-      .then((d) => live && setControls({ id: model.id, list: d.controls }))
-      .catch(() => {});
-    return () => void (live = false);
-  }, [kind, model.id]);
-
-  // Kredi modunda ayar değiştikçe fiyatı sor (ücretsiz)
-  const priceKey = JSON.stringify([kind, model.id, params]);
-  useEffect(() => {
-    if (mode !== "credits" || !connected) return;
-    const t = setTimeout(() => {
-      api<{ credits: number }>("/api/quote", { kind, modelId: model.id, params })
-        .then((d) => setPrice({ key: priceKey, credits: d.credits }))
-        .catch((e) => setPrice({ key: priceKey, error: messageOf(e) }));
-    }, 600);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- priceKey hepsini kapsıyor
-  }, [priceKey, mode, connected]);
-  const quoted = price?.key === priceKey ? price : null;
-  const fullCost = quoted?.credits !== undefined ? quoted.credits * maxAttempts : null;
-  const creditCap = cap ?? fullCost ?? 0;
 
   function pickModel(k: Kind, id: string) {
     const m = models[k].find((x) => x.id === id) ?? models[k][0];
     setKind(k);
     setModelId(m.id);
     setParams(defaultParams(m));
-    setCap(null);
     const ok = mediaRoles(m);
     setMedias((ms) => (ok.length ? ms.map((x) => (ok.includes(x.role) ? x : { ...x, role: ok[0] })) : []));
   }
@@ -85,21 +54,13 @@ export function Composer({
   const shown = useMemo(() => {
     const q = filter.trim().toLocaleLowerCase("tr");
     return models[kind].filter((m) => m.id === model.id || !q || `${m.name} ${m.id} ${m.description ?? ""}`.toLowerCase().includes(q));
-  }, [models, kind, filter, model.id]);
+  }, [kind, filter, model.id]);
 
   async function start() {
     setBusy(true);
     setError(null);
     try {
-      const { run } = await api<{ run: Run }>("/api/runs", {
-        kind,
-        idea,
-        mode,
-        modelId: model.id,
-        params,
-        medias,
-        settings: { maxAttempts, minScore, autoStart, creditCap: mode === "credits" ? creditCap : 0 },
-      });
+      const run = await createRun({ kind, idea, modelId: model.id, params, medias, settings: { maxAttempts, minScore, autoStart } });
       setIdea("");
       setMedias([]);
       onCreated(run);
@@ -110,16 +71,7 @@ export function Composer({
     }
   }
 
-  const blocked =
-    idea.trim().length < 3
-      ? "Fikrini yaz"
-      : !state.ai
-        ? "AI Gateway anahtarı eksik"
-        : mode === "credits" && !connected
-          ? "Önce Higgsfield'ı bağla"
-          : mode === "credits" && !quoted?.credits
-            ? (quoted?.error ?? "Fiyat alınıyor…")
-            : null;
+  const blocked = idea.trim().length < 3 ? "Fikrini yaz" : !state.ai.connected ? "Bağlantılar sekmesinden AI Gateway anahtarını ekle" : null;
 
   return (
     <section className="space-y-6" aria-label="Yeni üretim">
@@ -171,36 +123,25 @@ export function Composer({
         <ParamFields
           key={`${kind}:${model.id}`}
           model={model}
-          controls={controls.id === model.id ? controls.list : []}
+          controls={controlsFor(model.id)}
           params={params}
           onChange={setParams}
         />
       </div>
 
-      {roles.length > 0 && <References {...{ state, roles, medias, setMedias }} hint={model.medias?.[0]?.description} />}
+      {roles.length > 0 && <References {...{ roles, medias, setMedias }} hint={model.medias?.[0]?.description} />}
 
       <fieldset className="space-y-3 border-t border-line pt-5">
-        <legend className="sr-only">Ödeme ve otomasyon</legend>
-        <Segmented
-          label="Üretim yöntemi"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: "unlimited", label: "Unlimited" },
-            { value: "credits", label: "Kredi · tam otomatik" },
-          ]}
-        />
+        <legend className="sr-only">Üretim ve kalite</legend>
         <p className="text-xs leading-relaxed text-muted">
-          {mode === "credits"
-            ? "Panel üretimi, kalite kontrolü ve yeniden üretimi kendisi yapar; her üretim kredi harcar."
-            : state.autoUnlimited && model.supports_unlim
-              ? "Bu bağlantıda unlimited hakkın var; panel kredi harcamadan kendisi üretir."
-              : "Kredi harcanmaz. Higgsfield, unlimited'ı yalnızca kendi sitesinde açtığı için Generate düğmesine orada sen basarsın; panel sonucu kendisi alır."}
+          {model.supports_unlim
+            ? "Generate'e Higgsfield sitesinde Unlimited açıkken sen basarsın; panel kredi harcamaz."
+            : "Bu model unlimited listesinde görünmüyor. Higgsfield sitesinde kredi harcayabilir; Generate'e basmadan önce fiyatına bak."}
         </p>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3">
           <Field label="En fazla deneme">
-            <Select value={maxAttempts} onChange={(e) => (setMaxAttempts(Number(e.target.value)), setCap(null))}>
+            <Select value={maxAttempts} onChange={(e) => setMaxAttempts(Number(e.target.value))}>
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <option key={n}>{n}</option>
               ))}
@@ -213,27 +154,16 @@ export function Composer({
               ))}
             </Select>
           </Field>
-          {mode === "credits" && (
-            <Field label="Kredi üst sınırı">
-              <Input type="number" min={0} value={creditCap || ""} onChange={(e) => setCap(e.target.value === "" ? 0 : Number(e.target.value))} />
-            </Field>
-          )}
         </div>
         <Check checked={autoStart} onChange={setAutoStart}>
-          Prompt onayımı bekleme, doğrudan üret
+          Prompt onayımı bekleme, doğrudan üretim adımına geç
         </Check>
-        {mode === "credits" && quoted?.credits !== undefined && (
-          <p className="text-sm">
-            Üretim başına <b>{quoted.credits} kredi</b>, bu çalışma en fazla <b>{creditCap} kredi</b> harcar.
-            {state.higgsfield.credits !== undefined && <span className="text-muted"> Bakiyen {state.higgsfield.credits}.</span>}
-          </p>
-        )}
       </fieldset>
 
       <ErrorNote>{error}</ErrorNote>
       <div className="flex items-center gap-3">
         <Button look="primary" className="min-h-12 px-6 text-base" disabled={busy || Boolean(blocked)} onClick={start}>
-          {busy ? "Başlatılıyor…" : autoStart ? "Yaz ve üret" : "Promptu hazırla"}
+          {busy ? "Başlatılıyor…" : "Promptu hazırla"}
         </Button>
         {blocked && idea.trim().length >= 3 && <span className="text-sm text-muted">{blocked}</span>}
       </div>
@@ -242,13 +172,11 @@ export function Composer({
 }
 
 function References({
-  state,
   roles,
   medias,
   setMedias,
   hint,
 }: {
-  state: PanelState;
   roles: string[];
   medias: MediaRef[];
   setMedias: (f: (m: MediaRef[]) => MediaRef[]) => void;
@@ -256,7 +184,6 @@ function References({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
 
   async function add(files: FileList | null) {
     if (!files?.length) return;
@@ -264,8 +191,8 @@ function References({
     setError(null);
     try {
       for (const file of files) {
-        const url = await uploadFile(file, state.storage);
-        setMedias((ms) => [...ms, { role: roles[0], name: file.name, url }]);
+        const url = await saveMedia(file);
+        setMedias((ms) => [...ms, { role: roles[0], name: file.name, url, mime: file.type }]);
       }
     } catch (e) {
       setError(messageOf(e));
@@ -273,11 +200,6 @@ function References({
       setBusy(false);
     }
   }
-
-  const pick = (h: HistoryItem) => {
-    setMedias((ms) => [...ms, { role: roles[0], name: h.prompt.slice(0, 60) || h.model, url: h.url, jobId: h.id }]);
-    setPicking(false);
-  };
 
   return (
     <div className="space-y-3">
@@ -289,15 +211,12 @@ function References({
           {busy ? "Yükleniyor…" : "Dosya ekle"}
           <input type="file" multiple accept="image/png,image/jpeg,image/webp,video/mp4,audio/mpeg,audio/wav" className="sr-only" disabled={busy} onChange={(e) => add(e.target.files)} />
         </label>
-        {state.higgsfield.connected && <Button onClick={() => setPicking(!picking)}>Higgsfield geçmişi</Button>}
       </div>
-      {picking && <HistoryPicker kind="image" onPick={pick} />}
       <ErrorNote>{error}</ErrorNote>
       {medias.map((m, i) => (
         <div key={`${m.url}-${i}`} className="flex items-center gap-3">
-          {/\.(png|jpe?g|webp)(\?|$)/i.test(m.url) ? (
-            // eslint-disable-next-line @next/next/no-img-element -- yüklenen dosya
-            <img src={m.url} alt="" className="size-12 rounded-md object-cover" />
+          {m.mime?.startsWith("image/") ? (
+            <Media url={m.url} mime={m.mime} className="size-12 rounded-md object-cover" />
           ) : (
             <span className="grid size-12 place-items-center rounded-md bg-panel text-[10px] text-muted">dosya</span>
           )}
