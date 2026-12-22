@@ -1,7 +1,7 @@
 # Reels Stüdyo
 
 Kişisel video ve görsel üretim paneli. Fikrini Türkçe yazarsın; panel promptu hazırlar, denetler,
-Higgsfield'da ürettirir, sonucu izleyip puanlar, zayıfsa promptu düzeltip yeniden üretir. Beğendiğini
+Higgsfield'da ürettiğin sonucu izleyip puanlar, zayıfsa promptu düzeltir. Beğendiğini
 seçtiğin Instagram hesabında paylaşırsın.
 
 ## Akış
@@ -9,62 +9,54 @@ seçtiğin Instagram hesabında paylaşırsın.
 1. **Yaz**: Claude fikri İngilizce üretim promptuna, açıklamaya ve 5 hashtag'e çevirir.
 2. **Denetle**: Hook (ilk 2 saniye), netlik, aksiyon, tutarlılık ve final puanlanır; zayıf yerler düzeltilir.
    Hook 8'in altındaysa ikinci tur yapılır. İstersen promptu ve ayarları değiştirip onaylarsın.
-3. **Üret**: Higgsfield modeliyle, panelde seçtiğin ayarlarla.
+3. **Üret**: Panel promptu kopyalar ve Higgsfield'ı açar. Generate'e orada sen basarsın, sonucun adresini panele
+   yapıştırırsın (ya da dosyayı yüklersin).
 4. **Kalite**: ffmpeg siyah ekran, donma, sessizlik, süre ve kadrajı ölçer; video okuyabilen bir model videoyu
    sesli izleyip puanlar. Geçme puanının altındaysa ya da kritik hata varsa Claude promptu düzeltir, 3'e döner.
-5. **Paylaş**: Reels + profil akışı, yalnızca Reels, tek görsel gönderi, kaydırmalı gönderi ya da hikâye.
+5. **Paylaş**: Telefonda paylaş menüsünden Instagram uygulamasına, ya da bağlı hesapta doğrudan panelden: Reels,
+   gönderi, kaydırmalı gönderi, hikâye.
 
-Panel açıkken aşamalar kendiliğinden ilerler; kapatırsan bir sonraki açılışta kaldığı yerden devam eder.
+## Nerede çalışır
 
-## Unlimited ve kredi
+Panel GitHub Pages'te duran statik bir sitedir; bütün iş senin tarayıcında yapılır, arkada sunucu yoktur.
 
-| | Unlimited | Kredi |
-|---|---|---|
-| Harcama | Yok | Her üretim kredi harcar |
-| Generate'e kim basar | Sen, Higgsfield sitesinde | Panel |
-| Sonuç | Panel, promptundan tanıyıp kendisi alır | Panel kendisi alır |
+- **Anahtarlar** (AI Gateway, Instagram) yalnızca eklediğin tarayıcıda durur. Repoya, siteye ya da derlemeye girmez.
+  Site adresini bilen biri paneli açabilir ama senin anahtarlarını ve çalışmalarını göremez.
+- **Çalışmalar ve dosyalar** da o tarayıcıdadır. Telefon ve bilgisayar birbirini görmez; tarayıcı verilerini
+  silersen kayıtlar da silinir. Higgsfield adresiyle eklenen videolar Higgsfield'da durmaya devam eder.
+- Panelin bağlanabileceği adresler `src/app/layout.tsx` içinde sınırlıdır.
+- Aynı `github.io` adresindeki diğer siteler bu kayıtlara erişebilir. O adreste güvenmediğin kod yayınlama.
 
-Higgsfield, unlimited üretimi yalnızca kendi sitesinde açıyor; MCP, CLI ve diğer otomatik araçlar her zaman
-kredi düşüyor ([kaynak](https://higgsfield.ai/creator-hub/help-center/credits/what-are-unlimited-models-and-which-plans-include-them)).
-Higgsfield bağlantıya unlimited hakkı verirse (`unlim.available`) panel bunu görür ve üretimi kendisi başlatır.
+Higgsfield'ın bağlantı sunucusu başka sitelerden gelen istekleri reddeder ("Forbidden origin"). Bu yüzden panel
+üretimi kendisi başlatamaz, geçmişten sonuç alamaz ve fiyat soramaz. Unlimited zaten yalnızca Higgsfield'ın kendi
+sitesinde geçerlidir ([kaynak](https://higgsfield.ai/creator-hub/help-center/credits/what-are-unlimited-models-and-which-plans-include-them)).
+Kredili tam otomatik sürüm bir sunucu ister; kodu git geçmişinde, `bb82b5f` kaydındadır.
 
-Kredi modunda her çalışmanın bir üst sınırı vardır ve her üretimden önce fiyat sorulur; sınır aşılacaksa panel
-durur. Higgsfield'ın yanıtı kaybolursa üretim kendiliğinden tekrar gönderilmez.
+## Kurulum
 
-## Kurulum (Vercel)
-
-1. Vercel'de **Add New → Project** ile bu repoyu içe aktar.
-2. **Storage → Create → Blob**: **public** bir depo oluştur, projeye bağla ve bağlantıda **read-write token**
-   seçeneğini aç.
-3. **Settings → Environment Variables**: `PANEL_PASSWORD` ekle.
-4. **AI Gateway → Credits**: prompt yazımı ve kalite kontrol için bakiye yükle.
-5. Yeniden deploy et, panele gir, **Bağlantılar** sekmesinden Higgsfield ve Instagram'ı bağla.
-
-Instagram için hesabın İşletme ya da İçerik Üreticisi olması ve Meta uygulamasından alınan bir erişim anahtarı
-(`instagram_business_basic`, `instagram_business_content_publish`) gerekir. Anahtar 60 gün geçerlidir; panel
-açıldıkça yenilenir.
-
-Medya ve çalışma kayıtları public Blob deposunda tahmin edilemeyen adreslerde durur. Hesap anahtarları şifrelidir.
+1. GitHub'da **Settings → Pages → Source: GitHub Actions** seç. Varsayılan dala her gönderimde site yenilenir
+   (`.github/workflows/pages.yml`).
+2. [Vercel AI Gateway](https://vercel.com/ai-gateway)'de bakiye yükle, API anahtarı oluştur, anahtara harcama sınırı koy.
+3. Siteyi aç, **Bağlantılar** sekmesine anahtarı yapıştır.
+4. İsteğe bağlı: panelden doğrudan yayın için Instagram erişim anahtarı ekle (`instagram_business_basic`,
+   `instagram_business_content_publish`; hesap İşletme ya da İçerik Üreticisi olmalı). Instagram dosyayı internetten
+   çektiği için bu yol yalnızca adresi yapıştırılmış MP4 ve JPEG sonuçlarda çalışır.
 
 ## Bilgisayarda çalıştırma
 
 ```bash
-cp .env.example .env.local
 npm install
 npm run dev                  # http://localhost:3000
 ```
-
-Kayıtlar `./data` klasörüne yazılır. Instagram dosyayı internetten çektiği için paylaşım yalnızca Vercel'de çalışır.
 
 ## Yapı
 
 - `src/lib/engine.ts`: üretim hattının aşamaları ve kullanıcı kararları
 - `src/lib/ai.ts`: prompt yazımı, senaryo denetimi, kalite kontrol, prompt düzeltme talimatları
-- `src/lib/higgsfield/`: OAuth bağlantısı, model kataloğu, fiyat, üretim, geçmiş
-- `src/lib/fields.ts`: model tanımından panel alanları ve doğrulama
-- `src/lib/media.ts`: ffmpeg kontrolleri ve Instagram dönüşümü
-- `src/lib/instagram.ts`: hesaplar ve paylaşım
-- `src/lib/storage.ts`: sürümlü kayıtlar ve medya (Vercel Blob ya da `./data`)
-- `src/data/`: Higgsfield bağlı değilken kullanılan model kataloğu kopyası
+- `src/lib/panel.ts`: ekranların çağırdığı işlemler
+- `src/lib/fields.ts`, `catalog.ts`, `src/data/`: Higgsfield modelleri ve parametreleri (depodaki kopya)
+- `src/lib/media.ts`, `public/ffmpeg/`: tarayıcıda çalışan ffmpeg
+- `src/lib/instagram.ts`: hesaplar ve doğrudan paylaşım
+- `src/lib/storage.ts`: tarayıcı kayıtları (IndexedDB)
 
-Next.js 16, AI SDK 7, Vercel AI Gateway, MCP SDK, Tailwind CSS 4.
+Next.js 16 (statik çıktı), AI SDK 7, Vercel AI Gateway, ffmpeg.wasm, Tailwind CSS 4.

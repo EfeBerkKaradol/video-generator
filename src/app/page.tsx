@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, messageOf } from "@/components/api";
 import { Composer, type Seed } from "@/components/Composer";
 import { Connections } from "@/components/Connections";
 import { Library } from "@/components/Library";
 import { PublishDialog, type PublishItem } from "@/components/PublishDialog";
 import { RunCard } from "@/components/RunCard";
 import { ErrorNote, Spinner } from "@/components/ui";
-import { ACTIVE_STAGES, type Kind, type ModelDef, type PanelState, type Post, type Run, type Stage } from "@/lib/types";
+import { MODELS } from "@/lib/catalog";
+import { advancePost, advanceRun, deleteRun, getRun, listPosts, listRuns, loadState, messageOf } from "@/lib/panel";
+import { ConflictError } from "@/lib/storage";
+import { ACTIVE_STAGES, type PanelState, type Post, type Run } from "@/lib/types";
 
 type Tab = "uret" | "kutuphane" | "baglantilar";
 const TABS: { id: Tab; label: string }[] = [
@@ -17,8 +19,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "baglantilar", label: "Bağlantılar" },
 ];
 
-/** Dış servisi beklediğimiz aşamalar seyrek, diğerleri hemen ilerletilir. */
-const WAITING: Stage[] = ["submitting", "manual", "generating"];
 const WAIT_MS = 15_000;
 const POST_ACTIVE: Post["status"][] = ["preparing", "processing", "publishing", "unknown"];
 
@@ -26,9 +26,7 @@ const without = (map: Record<string, string>, id: string) => Object.fromEntries(
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("uret");
-  const [notice, setNotice] = useState<string | null>(null);
   const [state, setState] = useState<PanelState | null>(null);
-  const [models, setModels] = useState<Record<Kind, ModelDef[]> | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [problems, setProblems] = useState<Record<string, string>>({});
@@ -36,23 +34,13 @@ export default function Home() {
   const [seed, setSeed] = useState<{ n: number; value: Seed | null }>({ n: 0, value: null });
   const [publishing, setPublishing] = useState<PublishItem[] | null>(null);
 
-  const loadState = useCallback(async () => {
-    const d = await api<{ state: PanelState; models: Record<Kind, ModelDef[]> }>("/api/state");
-    setState(d.state);
-    setModels(d.models);
-  }, []);
+  const refresh = useCallback(() => loadState().then(setState), []);
 
   useEffect(() => {
-    const q = new URLSearchParams(location.search);
-    if (q.get("sekme") === "baglantilar") {
-      setTab("baglantilar");
-      setNotice(q.get("hata"));
-      history.replaceState(null, "", "/");
-    }
-    loadState().catch((e) => setError(messageOf(e)));
-    api<{ runs: Run[] }>("/api/runs").then((d) => setRuns(d.runs)).catch((e) => setError(messageOf(e)));
-    api<{ posts: Post[] }>("/api/instagram/posts").then((d) => setPosts(d.posts)).catch(() => {});
-  }, [loadState]);
+    refresh().catch((e) => setError(messageOf(e)));
+    listRuns().then(setRuns).catch((e) => setError(messageOf(e)));
+    listPosts().then(setPosts).catch(() => {});
+  }, [refresh]);
 
   const putRun = useCallback((run: Run) => {
     setProblems((p) => without(p, run.id));
@@ -67,29 +55,28 @@ export default function Home() {
     const timers: ReturnType<typeof setTimeout>[] = [];
     for (const run of runs) {
       if (!ACTIVE_STAGES.includes(run.stage) || problems[run.id] || inFlight.current.has(run.id)) continue;
-      if (run.stage === "manual" && !state?.higgsfield.connected) continue;
       timers.push(
         setTimeout(
           async () => {
             if (inFlight.current.has(run.id)) return;
             inFlight.current.add(run.id);
             try {
-              putRun((await api<{ run: Run }>(`/api/runs/${run.id}/advance`, { rev: run.rev })).run);
+              putRun(await advanceRun(run));
             } catch (e) {
-              const fresh = e instanceof ApiError && e.conflict ? await api<{ run: Run }>(`/api/runs/${run.id}`).catch(() => null) : null;
-              if (fresh) putRun(fresh.run);
+              const fresh = e instanceof ConflictError ? await getRun(run.id) : null;
+              if (fresh) putRun(fresh);
               else setProblems((p) => ({ ...p, [run.id]: messageOf(e) }));
             } finally {
               inFlight.current.delete(run.id);
               setTick((t) => t + 1);
             }
           },
-          WAITING.includes(run.stage) ? WAIT_MS : 50,
+          50,
         ),
       );
     }
     return () => timers.forEach(clearTimeout);
-  }, [runs, problems, state?.higgsfield.connected, tick, putRun]);
+  }, [runs, problems, tick, putRun]);
 
   const postsInFlight = useRef(new Set<string>());
   useEffect(() => {
@@ -100,15 +87,15 @@ export default function Home() {
           async () => {
             postsInFlight.current.add(p.id);
             try {
-              const { post } = await api<{ post: Post }>(`/api/instagram/posts/${p.id}/advance`, { rev: p.rev });
+              const post = await advancePost(p);
               postsInFlight.current.delete(p.id);
               setPosts((ps) => ps.map((x) => (x.id === post.id ? post : x)));
             } catch {
               // Geçici hata ya da başka sekme: güncel listeyi al, sonraki turda devam et
               postsInFlight.current.delete(p.id);
               await new Promise((r) => setTimeout(r, WAIT_MS));
-              const d = await api<{ posts: Post[] }>("/api/instagram/posts").catch(() => null);
-              setPosts((ps) => d?.posts ?? [...ps]);
+              const fresh = await listPosts().catch(() => null);
+              setPosts((ps) => fresh ?? [...ps]);
             }
           },
           p.status === "preparing" ? 50 : WAIT_MS,
@@ -137,23 +124,12 @@ export default function Home() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-5 text-sm text-muted">
-          {state && (
-            <span>
-              {state.higgsfield.connected
-                ? state.higgsfield.credits !== undefined
-                  ? `${Math.floor(state.higgsfield.credits).toLocaleString("tr-TR")} kredi`
-                  : "Higgsfield bağlı"
-                : "Higgsfield bağlı değil"}
-            </span>
-          )}
-          <form method="post" action="/api/cikis">
-            <button className="min-h-10 hover:text-white">Çıkış</button>
-          </form>
+          {state && <span>{state.ai.balance !== undefined ? `AI bakiyesi $${state.ai.balance.toFixed(2)}` : "AI bağlı değil"}</span>}
         </div>
       </header>
 
       <ErrorNote>{error}</ErrorNote>
-      {!state || !models ? (
+      {!state ? (
         !error && <Spinner />
       ) : (
         <>
@@ -161,29 +137,28 @@ export default function Home() {
           <div hidden={tab !== "uret"} className="grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <Composer
               key={seed.n}
-              {...{ state, models }}
+              state={state}
               seed={seed.value}
               onCreated={(r) => setRuns((rs) => [r, ...rs])}
             />
             <section className="space-y-5" aria-label="Çalışmalar">
               {runs.length === 0 && (
                 <p className="text-sm leading-relaxed text-muted">
-                  Fikrini yaz. Claude promptu hazırlar, ilk 2 saniyeyi ve senaryonun zayıf yerlerini denetler; üretimden sonra sonucu izleyip puanlar ve
-                  gerekirse promptu düzeltip yeniden üretir.
+                  Fikrini yaz. Claude promptu hazırlar, ilk 2 saniyeyi ve senaryonun zayıf yerlerini denetler. Higgsfield&apos;da ürettiğin sonucu buraya verince izleyip puanlar ve
+                  gerekirse promptu düzeltip yeniden üretmen için hazırlar.
                 </p>
               )}
               {runs.map((run) => (
                 <div key={run.id} id={run.id} className="scroll-mt-4">
                   <RunCard
                     run={run}
-                    state={state}
-                    model={models[run.kind].find((m) => m.id === run.modelId)}
+                    model={MODELS[run.kind].find((m) => m.id === run.modelId)}
                     problem={problems[run.id]}
                     onUpdate={putRun}
                     onResume={() => setProblems((p) => without(p, run.id))}
                     onPublish={() => publishRun(run)}
                     onDelete={() =>
-                      api(`/api/runs/${run.id}`, {}, "DELETE")
+                      deleteRun(run.id)
                         .then(() => setRuns((rs) => rs.filter((r) => r.id !== run.id)))
                         .catch((e) => setError(messageOf(e)))
                     }
@@ -206,7 +181,7 @@ export default function Home() {
               }}
             />
           )}
-          {tab === "baglantilar" && <Connections {...{ state, notice }} onChange={loadState} />}
+          {tab === "baglantilar" && <Connections state={state} onChange={refresh} />}
           {publishing && (
             <PublishDialog
               items={publishing}

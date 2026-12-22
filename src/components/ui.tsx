@@ -1,4 +1,8 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { isLocalMedia, openMedia } from "@/lib/storage";
 
 const BUTTON = {
   primary: "bg-accent text-black font-medium hover:brightness-110",
@@ -88,7 +92,31 @@ export const Spinner = () => (
   <span aria-hidden className="inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-accent" />
 );
 
-export function Media({ url, mime, className = "", controls = false }: { url: string; mime?: string; className?: string; controls?: boolean }) {
+/** Tarayıcıda saklanan dosyayı gösterilebilir adrese çevirir; internet adresi olduğu gibi kalır. */
+export function useMediaUrl(ref: string): string | undefined {
+  const [local, setLocal] = useState<{ ref: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!isLocalMedia(ref)) return;
+    let url: string | undefined;
+    let live = true;
+    openMedia(ref)
+      .then((file) => {
+        if (!live) return;
+        url = URL.createObjectURL(file);
+        setLocal({ ref, url });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [ref]);
+  return isLocalMedia(ref) ? (local?.ref === ref ? local.url : undefined) : ref;
+}
+
+export function Media({ url: ref, mime, className = "", controls = false }: { url: string; mime?: string; className?: string; controls?: boolean }) {
+  const url = useMediaUrl(ref);
+  if (!url) return <div className={`bg-black ${className}`} />;
   if (mime?.startsWith("video/"))
     return (
       <video
