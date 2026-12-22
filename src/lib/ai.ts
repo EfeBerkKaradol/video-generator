@@ -1,38 +1,44 @@
-// Panelin yapay zekâsı: Claude promptu yazar, eleştirir ve düzeltir; video okuyabilen bir model çıktıyı izler.
-import { createGateway } from "@ai-sdk/gateway";
-import { generateText, Output } from "ai";
+// Panelin yapay zekâsı: Claude promptu yazar, eleştirir, düzeltir ve sonuçtan alınan kareleri inceler.
+// İstekler tarayıcıdan, kullanıcının kendi Claude Console anahtarıyla doğrudan Claude API'ye gider.
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { fieldsFor, labelFor, sanitizeParams } from "./fields";
+import type { Frame } from "./media";
 import { getSettings } from "./settings";
 import { UserError } from "./storage";
 import type { Attempt, CreativeControl, ModelDef, Plan, Qc, Review, Run, TechReport } from "./types";
 
-const PROMPT_MODEL = "anthropic/claude-opus-5.6";
-/** Claude video dosyası izleyemediği için kalite kontrolü video girişli bir model yapar. */
-const QC_MODEL = "google/gemini-4-hydrogen";
+const MODEL = "claude-opus-5-6";
 
-/** AI Gateway'in tarayıcıdan kabul ettiği başlıklar; fazlası isteği tümden engeller. */
-const ALLOWED = /^(authorization|content-type|ai-gateway-(auth-method|protocol-version)|ai-model-id|ai-language-model-(id|specification-version|streaming))$/i;
+/** Anahtar yalnızca kullanıcının kendi tarayıcısında durduğu için tarayıcıdan kullanım açılır. */
+const clientFor = (apiKey: string) => new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
 
-const gatewayFor = (apiKey: string) =>
-  createGateway({
-    apiKey,
-    fetch: (url, init) => {
-      const headers = new Headers();
-      new Headers(init?.headers).forEach((v, k) => ALLOWED.test(k) && headers.set(k, v));
-      return fetch(url, { ...init, headers });
-    },
-  });
-
-async function modelOf(id: string) {
-  const { aiKey } = await getSettings();
-  if (!aiKey) throw new UserError("AI Gateway anahtarı eksik. Bağlantılar sekmesinden ekle.");
-  return gatewayFor(aiKey)(id);
+/** Anahtarı ücretsiz bir istekle doğrular. */
+export async function checkKey(apiKey: string) {
+  await clientFor(apiKey).models.retrieve(MODEL);
 }
 
-/** Anahtarı doğrular ve kalan bakiyeyi (USD) döner. */
-export async function aiBalance(apiKey: string): Promise<number> {
-  return Number((await gatewayFor(apiKey).getCredits()).balance);
+type Content = Anthropic.Beta.BetaContentBlockParam[];
+
+async function generate<T>(system: string, content: string | Content, schema: z.ZodType<T>): Promise<T> {
+  const { claudeKey } = await getSettings();
+  if (!claudeKey) throw new UserError("Claude anahtarı eksik. Bağlantılar sekmesinden ekle.");
+  const message = await clientFor(claudeKey)
+    .beta.messages.stream({
+      model: MODEL,
+      max_tokens: 32000,
+      system,
+      messages: [{ role: "user", content }],
+      output_config: { effort: "medium", format: betaZodOutputFormat(schema) },
+      // Güvenlik süzgeci yanlışlıkla reddederse istek uygun başka bir Claude modelinde sürer
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    })
+    .finalMessage();
+  if (message.stop_reason === "refusal") throw new UserError("Claude bu fikri güvenlik nedeniyle reddetti. Fikri değiştirip yeniden dene.");
+  if (message.stop_reason !== "end_turn" || !message.parsed_output) throw new Error("Claude yanıtı yarım kaldı. Tekrar dene.");
+  return message.parsed_output;
 }
 
 const RULES = `HOUSE RULES (what has worked on this account)
@@ -88,15 +94,7 @@ function brief(run: Run, model: ModelDef): string {
 
 const system = (role: string) => `${role}\n\n${RULES}\n\nAll fields ending in "Tr", titles and summaries are in Turkish.`;
 
-async function ask<T>(sys: string, prompt: string, schema: z.ZodType<T>): Promise<T> {
-  const { output } = await generateText({
-    model: await modelOf(PROMPT_MODEL),
-    system: system(sys),
-    prompt,
-    output: Output.object({ schema }),
-  });
-  return output as T;
-}
+const ask = <T>(role: string, prompt: string, schema: z.ZodType<T>) => generate(system(role), prompt, schema);
 
 const tooLong = (p: string, max: number) => p.length > max;
 
@@ -209,33 +207,44 @@ const qcSchema = z.object({
   ),
 });
 
-export async function qualityCheck(run: Run, attempt: Attempt, tech: TechReport, copy: Blob): Promise<Qc> {
+const base64 = async (file: Blob) => {
+  const url = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+  return url.slice(url.indexOf(",") + 1);
+};
+
+export async function qualityCheck(run: Run, attempt: Attempt, tech: TechReport, frames: Frame[]): Promise<Qc> {
   const isVideo = run.kind === "video";
-  const { output } = await generateText({
-    model: await modelOf(QC_MODEL),
-    system: `You are the quality controller of a short-form ${isVideo ? "video" : "image"} studio. ${
-      isVideo ? "Watch the whole video with sound" : "Study the whole image"
-    } and report only what is really there, with times. Be strict: this goes public.
+  const pictures: Content = [];
+  for (const f of frames) {
+    if (isVideo) pictures.push({ type: "text", text: `t=${f.at.toFixed(2)}s` });
+    pictures.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: await base64(f.image) } });
+  }
+  const output = await generate(
+    `You are the quality controller of a short-form ${isVideo ? "video" : "image"} studio. ${
+      isVideo
+        ? "You get still frames from the video in order, each with its time; the first 2 seconds are sampled more densely. Compare neighbouring frames to judge motion, continuity and cuts. You cannot hear the sound: never comment on voices, music or lip sync beyond the measured issues, and do not call something missing when it could have happened between two frames."
+        : "Study the whole image."
+    } Report only what is really there${isVideo ? ", with times" : ""}. Be strict: this goes public.
 critical = unpublishable (melted faces or bodies, a character changing identity, broken story order, garbled large text, a missing key beat, a wrong score or clock, a recognisable real person, brand or existing character).
-major = clearly hurts the result (weak first 2 seconds, idle stretch, unreadable action, limb errors, dialogue out of sync, wrong setting). minor = small flaw.
+major = clearly hurts the result (weak first 2 seconds, idle stretch, unreadable action, limb errors, wrong setting). minor = small flaw.
 ${isVideo ? "" : 'For an image, "hook" is stopping power and "motion" is the energy of the pose and composition.'}
 Fields ending in Tr are in Turkish.`,
-    messages: [
+    [
+      ...pictures,
       {
-        role: "user",
-        content: [
-          { type: "file", data: new Uint8Array(await copy.arrayBuffer()), mediaType: copy.type },
-          {
-            type: "text",
-            text: `ORIGINAL IDEA:\n${run.idea}\n\nPROMPT USED:\n${attempt.prompt}\n\nSETTINGS: ${JSON.stringify(attempt.params)}\n\nMEASURED ISSUES: ${
-              tech.issues.join("; ") || "none"
-            }\n(The copy you see is reduced in size; do not judge sharpness.)`,
-          },
-        ],
+        type: "text",
+        text: `ORIGINAL IDEA:\n${run.idea}\n\nPROMPT USED:\n${attempt.prompt}\n\nSETTINGS: ${JSON.stringify(attempt.params)}\n\nMEASURED ISSUES: ${
+          tech.issues.join("; ") || "none"
+        }\n(The pictures are reduced in size; do not judge sharpness.)`,
       },
     ],
-    output: Output.object({ schema: qcSchema }),
-  });
+    qcSchema,
+  );
   const s = output.scores;
   const total = Math.round((s.hook * 0.3 + s.promptMatch * 0.2 + s.motion * 0.2 + s.consistency * 0.2 + s.technical * 0.1) * 10) / 10;
   return {

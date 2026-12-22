@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 /** Panel yalnızca bu adreslere istek atabilir; tarayıcıdaki anahtarlar başka yere gönderilemez. */
-const CONNECT = "connect-src 'self' blob: https://ai-gateway.vercel.sh https://graph.instagram.com https://*.cloudfront.net https://*.higgsfield.ai";
+const CONNECT = "connect-src 'self' blob: https://api.anthropic.com https://graph.instagram.com https://*.cloudfront.net https://*.higgsfield.ai";
 
 export const viewport: Viewport = { themeColor: "#0b0b0c" };
 

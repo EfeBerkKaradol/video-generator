@@ -168,6 +168,6 @@ export type Post = {
 };
 
 export type PanelState = {
-  ai: { connected: boolean; balance?: number; error?: string };
+  ai: { connected: boolean; error?: string };
   instagram: { id: string; username: string; expiresAt: string }[];
 };

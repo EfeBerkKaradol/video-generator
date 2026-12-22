@@ -1,7 +1,7 @@
 # Reels Stüdyo
 
 Kişisel video ve görsel üretim paneli. Fikrini Türkçe yazarsın; panel promptu hazırlar, denetler,
-Higgsfield'da ürettiğin sonucu izleyip puanlar, zayıfsa promptu düzeltir. Beğendiğini
+Higgsfield'da ürettiğin sonucu inceleyip puanlar, zayıfsa promptu düzeltir. Beğendiğini
 seçtiğin Instagram hesabında paylaşırsın.
 
 ## Akış
@@ -11,8 +11,8 @@ seçtiğin Instagram hesabında paylaşırsın.
    Hook 8'in altındaysa ikinci tur yapılır. İstersen promptu ve ayarları değiştirip onaylarsın.
 3. **Üret**: Panel promptu kopyalar ve Higgsfield'ı açar. Generate'e orada sen basarsın, sonucun adresini panele
    yapıştırırsın (ya da dosyayı yüklersin).
-4. **Kalite**: ffmpeg siyah ekran, donma, sessizlik, süre ve kadrajı ölçer; video okuyabilen bir model videoyu
-   sesli izleyip puanlar. Geçme puanının altındaysa ya da kritik hata varsa Claude promptu düzeltir, 3'e döner.
+4. **Kalite**: ffmpeg siyah ekran, donma, sessizlik, süre ve kadrajı ölçer; Claude videodan alınan
+   kareleri sırayla inceleyip puanlar (sesi dinleyemez, ses yalnızca ölçülür). Geçme puanının altındaysa ya da kritik hata varsa Claude promptu düzeltir, 3'e döner.
 5. **Paylaş**: Telefonda paylaş menüsünden Instagram uygulamasına, ya da bağlı hesapta doğrudan panelden: Reels,
    gönderi, kaydırmalı gönderi, hikâye.
 
@@ -20,7 +20,7 @@ seçtiğin Instagram hesabında paylaşırsın.
 
 Panel GitHub Pages'te duran statik bir sitedir; bütün iş senin tarayıcında yapılır, arkada sunucu yoktur.
 
-- **Anahtarlar** (AI Gateway, Instagram) yalnızca eklediğin tarayıcıda durur. Repoya, siteye ya da derlemeye girmez.
+- **Anahtarlar** (Claude, Instagram) yalnızca eklediğin tarayıcıda durur. Repoya, siteye ya da derlemeye girmez.
   Site adresini bilen biri paneli açabilir ama senin anahtarlarını ve çalışmalarını göremez.
 - **Çalışmalar ve dosyalar** da o tarayıcıdadır. Telefon ve bilgisayar birbirini görmez; tarayıcı verilerini
   silersen kayıtlar da silinir. Higgsfield adresiyle eklenen videolar Higgsfield'da durmaya devam eder.
@@ -36,7 +36,7 @@ Kredili tam otomatik sürüm bir sunucu ister; kodu git geçmişinde, `bb82b5f` 
 
 1. GitHub'da **Settings → Pages → Source: GitHub Actions** seç. Varsayılan dala her gönderimde site yenilenir
    (`.github/workflows/pages.yml`).
-2. [Vercel AI Gateway](https://vercel.com/ai-gateway)'de bakiye yükle, API anahtarı oluştur, anahtara harcama sınırı koy.
+2. [Claude Console](https://platform.claude.com/settings/keys)'da bu panel için ayrı bir API anahtarı oluştur, harcama sınırı koy.
 3. Siteyi aç, **Bağlantılar** sekmesine anahtarı yapıştır.
 4. İsteğe bağlı: panelden doğrudan yayın için Instagram erişim anahtarı ekle (`instagram_business_basic`,
    `instagram_business_content_publish`; hesap İşletme ya da İçerik Üreticisi olmalı). Instagram dosyayı internetten
@@ -59,4 +59,4 @@ npm run dev                  # http://localhost:3000
 - `src/lib/instagram.ts`: hesaplar ve doğrudan paylaşım
 - `src/lib/storage.ts`: tarayıcı kayıtları (IndexedDB)
 
-Next.js 16 (statik çıktı), AI SDK 7, Vercel AI Gateway, ffmpeg.wasm, Tailwind CSS 4.
+Next.js 16 (statik çıktı), Claude API (`claude-opus-5-6`), ffmpeg.wasm, Tailwind CSS 4.

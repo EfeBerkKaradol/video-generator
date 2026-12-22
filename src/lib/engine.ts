@@ -54,7 +54,7 @@ async function runQc(run: Run): Promise<Run> {
   const a = lastOf(run);
   const file = await openMedia(a.mediaUrl!);
   const aspect = typeof a.params.aspect_ratio === "string" ? a.params.aspect_ratio : undefined;
-  const { tech, copy } =
+  const { tech, frames } =
     run.kind === "video"
       ? await inspectVideo(file, {
           duration: Number(a.params.duration) || undefined,
@@ -62,7 +62,7 @@ async function runQc(run: Run): Promise<Run> {
           audio: a.params.sound !== false && a.params.generate_audio !== false && a.params.sound !== "off",
         })
       : await inspectImage(file, aspect);
-  const qc = await qualityCheck(run, a, tech, copy);
+  const qc = await qualityCheck(run, a, tech, frames);
   return afterQc({ ...run, attempts: patchLast(run, { tech, qc }) });
 }
 

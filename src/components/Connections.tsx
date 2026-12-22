@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { addAccount, messageOf, removeAccount, removeAiKey, saveAiKey } from "@/lib/panel";
+import { addAccount, messageOf, removeAccount, removeClaudeKey, saveClaudeKey } from "@/lib/panel";
 import type { PanelState } from "@/lib/types";
 import { Button, ErrorNote, Field, Input } from "./ui";
 
@@ -39,22 +39,23 @@ export function Connections({ state, onChange }: { state: PanelState; onChange: 
       <ErrorNote>{error}</ErrorNote>
 
       <section className="space-y-3">
-        <h2 className="font-semibold">Yapay zekâ</h2>
+        <h2 className="font-semibold">Claude</h2>
         {state.ai.connected ? (
           <div className="flex items-center gap-3 text-sm">
-            <span className="flex-1">AI Gateway bağlı{state.ai.balance !== undefined && ` · bakiye $${state.ai.balance.toFixed(2)}`}</span>
-            <Button look="quiet" disabled={busy} onClick={() => run(removeAiKey)}>
+            <span className="flex-1">{state.ai.error ? "Anahtar kayıtlı" : "Bağlı"}</span>
+            <Button look="quiet" disabled={busy} onClick={() => run(removeClaudeKey)}>
               Kaldır
             </Button>
           </div>
         ) : (
           <p className="text-sm leading-relaxed text-muted">
-            Prompt yazımı, senaryo denetimi ve kalite kontrol için gerekir.{" "}
-            <Out href="https://vercel.com/ai-gateway">Vercel AI Gateway</Out>&apos;de bakiye yükle, bir API anahtarı oluştur ve anahtara harcama sınırı koy.
+            Prompt yazımı, senaryo denetimi ve kalite kontrol Claude Console bakiyenden harcar.{" "}
+            <Out href="https://platform.claude.com/settings/keys">Claude Console</Out>&apos;da bu panel için ayrı bir API anahtarı oluştur ve{" "}
+            <Out href="https://platform.claude.com/settings/limits">harcama sınırı</Out> koy.
           </p>
         )}
         <ErrorNote>{state.ai.error}</ErrorNote>
-        <KeyForm label="AI Gateway anahtarı" button={state.ai.connected ? "Değiştir" : "Bağla"} busy={busy} onSave={(k) => run(() => saveAiKey(k))} />
+        <KeyForm label="Claude API anahtarı" button={state.ai.connected ? "Değiştir" : "Bağla"} busy={busy} onSave={(k) => run(() => saveClaudeKey(k))} />
       </section>
 
       <section className="space-y-2">

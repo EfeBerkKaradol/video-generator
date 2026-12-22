@@ -2,7 +2,7 @@
 import { readDoc, writeDoc } from "./storage";
 
 export type InstagramAccount = { id: string; username: string; token: string; expiresAt: string; refreshedAt: string };
-export type Settings = { aiKey?: string; instagram: InstagramAccount[] };
+export type Settings = { claudeKey?: string; instagram: InstagramAccount[] };
 
 type SettingsDoc = { id: string; rev: number; value: Settings };
 const COLL = "settings";

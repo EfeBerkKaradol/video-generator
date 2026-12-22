@@ -124,7 +124,7 @@ export default function Home() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-5 text-sm text-muted">
-          {state && <span>{state.ai.balance !== undefined ? `AI bakiyesi $${state.ai.balance.toFixed(2)}` : "AI bağlı değil"}</span>}
+          {state && <span>{state.ai.connected && !state.ai.error ? "Claude bağlı" : "Claude bağlı değil"}</span>}
         </div>
       </header>
 
@@ -144,7 +144,7 @@ export default function Home() {
             <section className="space-y-5" aria-label="Çalışmalar">
               {runs.length === 0 && (
                 <p className="text-sm leading-relaxed text-muted">
-                  Fikrini yaz. Claude promptu hazırlar, ilk 2 saniyeyi ve senaryonun zayıf yerlerini denetler. Higgsfield&apos;da ürettiğin sonucu buraya verince izleyip puanlar ve
+                  Fikrini yaz. Claude promptu hazırlar, ilk 2 saniyeyi ve senaryonun zayıf yerlerini denetler. Higgsfield&apos;da ürettiğin sonucu buraya verince kare kare inceleyip puanlar ve
                   gerekirse promptu düzeltip yeniden üretmen için hazırlar.
                 </p>
               )}

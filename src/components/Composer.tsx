@@ -71,7 +71,7 @@ export function Composer({
     }
   }
 
-  const blocked = idea.trim().length < 3 ? "Fikrini yaz" : !state.ai.connected ? "Bağlantılar sekmesinden AI Gateway anahtarını ekle" : null;
+  const blocked = idea.trim().length < 3 ? "Fikrini yaz" : !state.ai.connected ? "Bağlantılar sekmesinden Claude anahtarını ekle" : null;
 
   return (
     <section className="space-y-6" aria-label="Yeni üretim">
